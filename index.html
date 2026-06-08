@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Bone Fracture CT Analysis System</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+/* ── CSS Variables ─────────────────────────────────────────── */
+:root {
+  --clr-primary:    #0a84ff;
+  --clr-primary-d:  #0064d2;
+  --clr-primary-l:  #5ac8fa;
+  --clr-accent:     #30d158;
+  --clr-danger:     #ff453a;
+  --clr-warn:       #ffd60a;
+
+  --bg-page:        #f0f4f8;
+  --bg-card:        rgba(255,255,255,0.72);
+  --bg-nav:         rgba(255,255,255,0.80);
+  --bg-hero:        linear-gradient(135deg, #e8f1ff 0%, #f0f4f8 60%, #e2f7f0 100%);
+
+  --text-primary:   #1d1d1f;
+  --text-secondary: #6e6e73;
+  --text-tertiary:  #aeaeb2;
+
+  --border-color:   rgba(0,0,0,0.08);
+  --shadow-sm:      0 2px 8px rgba(0,0,0,0.06);
+  --shadow-md:      0 8px 32px rgba(0,0,0,0.10);
+  --shadow-lg:      0 20px 60px rgba(0,0,0,0.14);
+
+  --radius-sm:  10px;
+  --radius-md:  16px;
+  --radius-lg:  24px;
+  --radius-xl:  32px;
+
+  --font-main:  -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="dark"] {
+  --bg-page:        #0f0f13;
+  --bg-card:        rgba(30,30,38,0.80);
+  --bg-nav:         rgba(18,18,24,0.85);
+  --bg-hero:        linear-gradient(135deg, #0d1524 0%, #0f0f13 60%, #0a1a12 100%);
+  --text-primary:   #f5f5f7;
+  --text-secondary: #98989f;
+  --text-tertiary:  #636366;
+  --border-color:   rgba(255,255,255,0.08);
+  --shadow-sm:      0 2px 8px rgba(0,0,0,0.40);
+  --shadow-md:      0 8px 32px rgba(0,0,0,0.50);
+  --shadow-lg:      0 20px 60px rgba(0,0,0,0.60);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-main);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  transition: background 0.4s ease, color 0.4s ease;
+  overflow-x: hidden;
+}
+
+.card-glass {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  box-shadow: var(--shadow-md);
+  transition: var(--transition);
+}
+.card-glass:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+
+/* Navbar */
+.glass-nav {
+  background: var(--bg-nav);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  z-index: 1000;
+  padding: 0.6rem 0;
+  transition: var(--transition);
+}
+.brand-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--clr-primary), var(--clr-primary-l));
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 1.1rem;
+  box-shadow: 0 4px 12px rgba(10,132,255,0.35);
+}
+.brand-name { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); line-height: 1.2; }
+.brand-sub  { font-size: 0.65rem; color: var(--text-secondary); font-weight: 500; letter-spacing: 0.02em; }
+.lang-group { display: flex; background: var(--border-color); border-radius: 20px; padding: 3px; gap: 2px; }
+.lang-btn {
+  background: transparent; border: none; border-radius: 17px;
+  padding: 4px 12px; font-size: 0.75rem; font-weight: 600;
+  color: var(--text-secondary); cursor: pointer; transition: var(--transition); white-space: nowrap;
+}
+.lang-btn.active, .lang-btn:hover { background: var(--clr-primary); color: #fff; }
+.theme-toggle {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--border-color); border: none;
+  color: var(--text-secondary); font-size: 0.9rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; transition: var(--transition);
+}
+.theme-toggle:hover { background: var(--clr-primary); color: #fff; }
+
+/* Hero */
+.hero-section {
+  background: var(--bg-hero);
+  min-height: 100vh; display: flex; align-items: center;
+  padding-top: 80px; position: relative; overflow: hidden;
+}
+.hero-bg-grid {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(var(--border-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+  background-size: 48px 48px; opacity: 0.5;
+}
+.min-vh-hero { min-height: calc(100vh - 80px); padding: 4rem 0; }
+.hero-badge {
+  display: inline-block;
+  background: rgba(10,132,255,0.12); color: var(--clr-primary);
+  border: 1px solid rgba(10,132,255,0.25); border-radius: 20px;
+  padding: 5px 16px; font-size: 0.78rem; font-weight: 600;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  margin-bottom: 1.25rem; animation: fadeInUp 0.6s ease both;
+}
+.hero-title {
+  font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800;
+  letter-spacing: -0.03em; line-height: 1.15;
+  background: linear-gradient(135deg, var(--text-primary) 30%, var(--clr-primary));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 1.25rem; animation: fadeInUp 0.7s ease both 0.1s;
+}
+[data-theme="dark"] .hero-title {
+  background: linear-gradient(135deg, #ffffff 30%, var(--clr-primary-l));
+  -webkit-background-clip: text; background-clip: text;
+}
+.hero-desc { font-size: 1.05rem; color: var(--text-secondary); line-height: 1.7; max-width: 520px; margin-bottom: 2rem; animation: fadeInUp 0.8s ease both 0.2s; }
+.hero-stats { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2rem; animation: fadeInUp 0.9s ease both 0.3s; }
+.stat-item { text-align: center; }
+.stat-num { display: block; font-size: 1.8rem; font-weight: 800; color: var(--clr-primary); letter-spacing: -0.04em; line-height: 1; }
+.stat-label { font-size: 0.72rem; color: var(--text-secondary); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+.stat-divider { width: 1px; height: 36px; background: var(--border-color); }
+.btn-hero {
+  display: inline-flex; align-items: center;
+  background: linear-gradient(135deg, var(--clr-primary), var(--clr-primary-d));
+  color: #fff; font-weight: 700; font-size: 0.95rem;
+  padding: 14px 32px; border-radius: 50px; text-decoration: none;
+  box-shadow: 0 8px 24px rgba(10,132,255,0.4); transition: var(--transition);
+  animation: fadeInUp 1s ease both 0.4s;
+}
+.btn-hero:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(10,132,255,0.5); color: #fff; }
+.hero-visual { position: relative; width: 340px; height: 340px; display: flex; align-items: center; justify-content: center; }
+.hero-ring { position: absolute; border-radius: 50%; border: 2px solid rgba(10,132,255,0.25); animation: ringPulse 3s ease-in-out infinite; }
+.ring1 { width: 180px; height: 180px; animation-delay: 0s; }
+.ring2 { width: 260px; height: 260px; animation-delay: 0.5s; }
+.ring3 { width: 340px; height: 340px; animation-delay: 1s; }
+.hero-icon-center {
+  width: 100px; height: 100px;
+  background: linear-gradient(135deg, var(--clr-primary), var(--clr-primary-l));
+  border-radius: 30px; display: flex; align-items: center; justify-content: center;
+  font-size: 2.8rem; color: #fff;
+  box-shadow: 0 20px 60px rgba(10,132,255,0.5);
+  z-index: 1; animation: float 4s ease-in-out infinite;
+}
+
+/* Section header */
+.section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.75rem; }
+.section-icon {
+  width: 48px; height: 48px;
+  background: linear-gradient(135deg, var(--clr-primary), var(--clr-primary-l));
+  border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 1.3rem; box-shadow: 0 6px 20px rgba(10,132,255,0.35); flex-shrink: 0;
+}
+.section-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); margin: 0; }
+.section-sub { font-size: 0.82rem; color: var(--text-secondary); margin: 0; }
+
+/* Upload */
+.upload-card, .preview-card { min-height: 320px; display: flex; align-items: center; justify-content: center; padding: 0; overflow: hidden; }
+.upload-zone {
+  width: 100%; min-height: 320px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 2.5rem; border: 2px dashed rgba(10,132,255,0.30);
+  border-radius: var(--radius-lg); cursor: pointer; transition: var(--transition); text-align: center;
+}
+.upload-zone.drag-over { border-color: var(--clr-primary); background: rgba(10,132,255,0.06); transform: scale(1.01); }
+.upload-zone:hover { border-color: var(--clr-primary); }
+.upload-icon {
+  width: 72px; height: 72px; background: rgba(10,132,255,0.10);
+  border-radius: 20px; display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem; color: var(--clr-primary); margin-bottom: 1.25rem; transition: var(--transition);
+}
+.upload-zone:hover .upload-icon { transform: scale(1.1); }
+.upload-main { font-size: 1rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.4rem; }
+.upload-or { font-size: 0.8rem; color: var(--text-tertiary); margin-bottom: 0.75rem; }
+.btn-upload-click {
+  background: var(--clr-primary); color: #fff; border: none;
+  border-radius: 24px; padding: 10px 28px; font-size: 0.88rem; font-weight: 600;
+  cursor: pointer; transition: var(--transition); margin-bottom: 0.75rem;
+}
+.btn-upload-click:hover { background: var(--clr-primary-d); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(10,132,255,0.4); }
+.upload-hint { font-size: 0.72rem; color: var(--text-tertiary); margin: 0; }
+
+/* Preview */
+.preview-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; color: var(--text-tertiary); font-size: 0.88rem; min-height: 320px; width: 100%; }
+.preview-empty i { font-size: 3rem; opacity: 0.35; }
+.preview-content { width: 100%; padding: 1.75rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.preview-img-wrap { width: 100%; max-height: 220px; border-radius: var(--radius-md); overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--border-color); }
+.preview-img-wrap img { max-width: 100%; max-height: 220px; object-fit: contain; border-radius: var(--radius-md); transition: var(--transition); }
+.preview-meta { font-size: 0.78rem; color: var(--text-secondary); text-align: center; }
+.btn-analyze {
+  width: 100%;
+  background: linear-gradient(135deg, var(--clr-primary), var(--clr-primary-d));
+  color: #fff; border: none; border-radius: 24px; padding: 12px 28px;
+  font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: var(--transition);
+  box-shadow: 0 6px 20px rgba(10,132,255,0.35);
+  display: flex; align-items: center; justify-content: center;
+}
+.btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(10,132,255,0.5); }
+
+/* Result */
+.result-primary { background: linear-gradient(135deg, rgba(10,132,255,0.08), rgba(90,200,250,0.06)); border-color: rgba(10,132,255,0.20); }
+.result-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--clr-primary); margin-bottom: 0.75rem; }
+.result-main-type { font-size: 1.4rem; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; margin-bottom: 1rem; line-height: 1.3; }
+.result-conf-wrap { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+.result-conf-label { font-size: 0.8rem; color: var(--text-secondary); }
+.result-conf-val { font-size: 1.2rem; font-weight: 700; color: var(--clr-primary); }
+.conf-bar-track { height: 8px; border-radius: 4px; background: var(--border-color); overflow: hidden; margin-bottom: 1rem; }
+.conf-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--clr-primary), var(--clr-primary-l)); transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); }
+.risk-badge { display: inline-flex; align-items: center; border-radius: 20px; padding: 6px 14px; font-size: 0.82rem; font-weight: 600; background: rgba(255,69,58,0.12); color: var(--clr-danger); border: 1px solid rgba(255,69,58,0.25); }
+.risk-badge.risk-low  { background: rgba(48,209,88,0.12);  color: var(--clr-accent);  border-color: rgba(48,209,88,0.25); }
+.risk-badge.risk-med  { background: rgba(255,214,10,0.12); color: #b8870a;            border-color: rgba(255,214,10,0.25); }
+.risk-badge.risk-high { background: rgba(255,69,58,0.12);  color: var(--clr-danger);  border-color: rgba(255,69,58,0.25); }
+.card-inner-title { font-size: 0.88rem; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 1rem; }
+.top3-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.top3-item { display: flex; flex-direction: column; gap: 3px; }
+.top3-name { font-size: 0.82rem; font-weight: 600; color: var(--text-primary); }
+.top3-bar-track { height: 6px; border-radius: 3px; background: var(--border-color); overflow: hidden; }
+.top3-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--clr-primary), var(--clr-primary-l)); }
+.top3-pct { font-size: 0.7rem; color: var(--clr-primary); font-weight: 600; text-align: right; }
+.ai-notes-text { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.75; margin: 0; }
+
+/* Loading */
+.loading-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; }
+.loading-content { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 2.5rem 3rem; text-align: center; box-shadow: var(--shadow-lg); }
+.loading-spinner { width: 48px; height: 48px; border: 4px solid var(--border-color); border-top-color: var(--clr-primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
+.loading-content p { color: var(--text-primary); font-weight: 600; margin: 0; }
+
+/* Heatmap */
+.heatmap-img-wrap { width: 100%; height: 200px; border-radius: var(--radius-md); overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; margin-bottom: 0.75rem; }
+.heatmap-img-wrap img { max-width: 100%; max-height: 200px; object-fit: contain; }
+.slider-label { font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; margin-bottom: 0.5rem; display: block; }
+.slider-wrap { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+.hm-slider { flex: 1; accent-color: var(--clr-primary); cursor: pointer; }
+.slider-val { font-size: 0.8rem; font-weight: 700; color: var(--clr-primary); width: 36px; }
+.hm-legend { margin-bottom: 0.75rem; }
+.hm-legend-bar { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #3b4ef6,#00c8ff,#00e400,#ffd200,#ff6600,#ff0000); margin-bottom: 4px; }
+.hm-legend-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-tertiary); }
+.hm-note { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.6; margin: 0; }
+
+/* Charts */
+.chart-wrap { position: relative; height: 300px; }
+.chart-wrap-pie { height: 280px; }
+
+/* Knowledge */
+.knowledge-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.ktab { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; padding: 7px 18px; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); cursor: pointer; transition: var(--transition); backdrop-filter: blur(12px); }
+.ktab.active, .ktab:hover { background: var(--clr-primary); border-color: var(--clr-primary); color: #fff; }
+.knowledge-body { min-height: 220px; }
+.knowledge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.knowledge-item { background: rgba(10,132,255,0.05); border: 1px solid rgba(10,132,255,0.12); border-radius: var(--radius-md); padding: 1.25rem; }
+.knowledge-item h6 { font-size: 0.88rem; font-weight: 700; color: var(--clr-primary); margin-bottom: 0.5rem; }
+.knowledge-item p { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.65; margin: 0; }
+
+/* Treatment */
+.treat-card { text-align: center; }
+.treat-icon { width: 64px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #fff; margin: 0 auto 1rem; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+.treat-icon.conservative { background: linear-gradient(135deg, #30d158, #34c759); }
+.treat-icon.surgical      { background: linear-gradient(135deg, #ff453a, #ff6961); }
+.treat-icon.rehab         { background: linear-gradient(135deg, #0a84ff, #5ac8fa); }
+.treat-icon.caution       { background: linear-gradient(135deg, #ffd60a, #ff9f0a); }
+.treat-title { font-size: 0.9rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem; }
+.treat-list { list-style: none; padding: 0; margin: 0; text-align: left; }
+.treat-list li { font-size: 0.8rem; color: var(--text-secondary); padding: 4px 0; padding-left: 1.2em; position: relative; line-height: 1.5; }
+.treat-list li::before { content: '·'; position: absolute; left: 0; color: var(--clr-primary); font-weight: 900; }
+
+/* Footer */
+.site-footer { background: var(--bg-nav); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--border-color); padding: 2rem 0; margin-top: 2rem; }
+.footer-inner { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center; }
+.footer-brand { font-size: 0.88rem; font-weight: 700; color: var(--text-primary); }
+.footer-disclaimer { font-size: 0.8rem; color: var(--text-secondary); max-width: 600px; line-height: 1.6; padding: 8px 20px; background: rgba(10,132,255,0.06); border: 1px solid rgba(10,132,255,0.15); border-radius: 20px; }
+.footer-copy { font-size: 0.72rem; color: var(--text-tertiary); }
+.main-content { padding-top: 2rem; }
+
+/* Animations */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes ringPulse { 0%,100%{ opacity: 0.3; transform: scale(1); } 50%{ opacity: 0.6; transform: scale(1.03); } }
+@keyframes float { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-12px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
+.fade-in  { animation: fadeInUp 0.55s ease both; }
+.slide-in { animation: slideIn 0.45s ease both; }
+section   { animation: fadeInUp 0.6s ease both; }
+
+/* Responsive */
+@media (max-width: 992px) { .hero-stats { gap: 1rem; } .stat-num { font-size: 1.4rem; } }
+@media (max-width: 768px) {
+  .hero-title { font-size: 2rem; } .hero-desc { font-size: 0.95rem; } .brand-sub { display: none; }
+  .card-glass { padding: 1.25rem; } .section-title { font-size: 1.2rem; }
+  .lang-btn { padding: 4px 8px; font-size: 0.7rem; }
+  .upload-zone { min-height: 220px; padding: 1.5rem; } .preview-empty { min-height: 220px; }
+  .hero-stats { flex-wrap: wrap; justify-content: center; } .stat-divider { display: none; }
+  .chart-wrap { height: 220px; }
+}
+@media (max-width: 480px) {
+  .hero-section { padding-top: 70px; } .section-header { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+  .section-icon { width: 40px; height: 40px; font-size: 1.1rem; }
+  .btn-hero { font-size: 0.88rem; padding: 12px 24px; }
+  .knowledge-tabs { gap: 0.35rem; } .ktab { padding: 5px 12px; font-size: 0.75rem; }
+}
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--clr-primary); }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg fixed-top glass-nav">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+        <div class="brand-icon"><i class="fa-solid fa-bone"></i></div>
+        <div>
+          <div class="brand-name" data-i18n="brand">LI JIAWEI</div>
+          <div class="brand-sub" data-i18n="brandSub">AI Bone Fracture CT Analysis System</div>
+        </div>
+      </a>
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <div class="lang-group" id="langGroup">
+          <button class="lang-btn active" data-lang="zh">中文</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="ko">한국어</button>
+        </div>
+        <button class="theme-toggle" id="themeToggle" title="Toggle Theme">
+          <i class="fa-solid fa-moon" id="themeIcon"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero-section">
+    <div class="hero-bg-grid"></div>
+    <div class="container">
+      <div class="row align-items-center min-vh-hero">
+        <div class="col-lg-7">
+          <div class="hero-badge" data-i18n="heroBadge">AI Medical Imaging · Deep Learning</div>
+          <h1 class="hero-title" data-i18n="heroTitle">AI Bone Fracture<br/>CT Analysis System</h1>
+          <p class="hero-desc" data-i18n="heroDesc">Powered by EfficientNetV2-M deep learning model, trained on 1,107 CT images across 10 fracture types.</p>
+          <div class="hero-stats">
+            <div class="stat-item"><span class="stat-num">10</span><span class="stat-label" data-i18n="statTypes">Fracture Types</span></div>
+            <div class="stat-divider"></div>
+            <div class="stat-item"><span class="stat-num">1107</span><span class="stat-label" data-i18n="statImages">Training Images</span></div>
+            <div class="stat-divider"></div>
+            <div class="stat-item"><span class="stat-num">EV2-M</span><span class="stat-label" data-i18n="statModel">Backbone</span></div>
+          </div>
+          <a href="#upload-section" class="btn-hero" data-i18n="heroBtn"><i class="fa-solid fa-upload me-2"></i>Start Analysis</a>
+        </div>
+        <div class="col-lg-5 d-none d-lg-flex justify-content-center">
+          <div class="hero-visual">
+            <div class="hero-ring ring1"></div>
+            <div class="hero-ring ring2"></div>
+            <div class="hero-ring ring3"></div>
+            <div class="hero-icon-center"><i class="fa-solid fa-x-ray"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="main-content">
+    <div class="container py-5">
+
+      <!-- Upload -->
+      <section id="upload-section" class="mb-5">
+        <div class="section-header">
+          <div class="section-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+          <div>
+            <h2 class="section-title" data-i18n="uploadTitle">CT Image Upload</h2>
+            <p class="section-sub" data-i18n="uploadSub">Support JPG, PNG, BMP, TIFF formats</p>
+          </div>
+        </div>
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="card-glass upload-card" id="uploadCard">
+              <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon"><i class="fa-solid fa-file-medical"></i></div>
+                <p class="upload-main" data-i18n="uploadDrag">Drag & drop CT image here</p>
+                <p class="upload-or" data-i18n="uploadOr">— or —</p>
+                <button class="btn-upload-click" id="uploadBtn" data-i18n="uploadClick"><i class="fa-solid fa-folder-open me-2"></i>Browse Files</button>
+                <p class="upload-hint" data-i18n="uploadHint">JPG · PNG · BMP · TIFF · Max 50MB</p>
+                <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.bmp,.tiff,.tif" hidden />
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card-glass preview-card" id="previewCard">
+              <div class="preview-empty" id="previewEmpty">
+                <i class="fa-solid fa-image"></i>
+                <p data-i18n="previewEmpty">Image preview will appear here</p>
+              </div>
+              <div class="preview-content d-none" id="previewContent">
+                <div class="preview-img-wrap"><img id="previewImg" src="" alt="CT Preview" /></div>
+                <div class="preview-meta" id="previewMeta"></div>
+                <button class="btn-analyze" id="analyzeBtn">
+                  <i class="fa-solid fa-brain me-2"></i><span data-i18n="analyzeBtn">Run AI Analysis</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Result -->
+      <section id="result-section" class="mb-5 d-none">
+        <div class="section-header">
+          <div class="section-icon"><i class="fa-solid fa-brain"></i></div>
+          <div>
+            <h2 class="section-title" data-i18n="resultTitle">AI Analysis Results</h2>
+            <p class="section-sub" data-i18n="resultSub">EfficientNetV2-M deep learning diagnosis</p>
+          </div>
+        </div>
+        <div id="loadingOverlay" class="loading-overlay d-none">
+          <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p data-i18n="analyzing">Analyzing CT image...</p>
+          </div>
+        </div>
+        <div class="row g-4" id="resultCards">
+          <div class="col-lg-4">
+            <div class="card-glass result-primary">
+              <div class="result-label" data-i18n="predClass">Predicted Fracture Type</div>
+              <div class="result-main-type" id="resultType">—</div>
+              <div class="result-conf-wrap">
+                <span class="result-conf-label" data-i18n="confidence">Confidence</span>
+                <span class="result-conf-val" id="resultConf">—</span>
+              </div>
+              <div class="conf-bar-track"><div class="conf-bar-fill" id="confBar" style="width:0%"></div></div>
+              <div class="risk-badge" id="riskBadge">
+                <i class="fa-solid fa-circle-exclamation me-1"></i>
+                <span id="riskLevel" data-i18n="riskCalc">Calculating...</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="card-glass">
+              <div class="card-inner-title" data-i18n="top3">Top 3 Predictions</div>
+              <div id="top3List" class="top3-list"></div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="card-glass">
+              <div class="card-inner-title"><i class="fa-solid fa-stethoscope me-2"></i><span data-i18n="aiNotes">AI Diagnostic Notes</span></div>
+              <p class="ai-notes-text" id="aiNotes">—</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Heatmap -->
+      <section id="heatmap-section" class="mb-5 d-none">
+        <div class="section-header">
+          <div class="section-icon"><i class="fa-solid fa-fire"></i></div>
+          <div>
+            <h2 class="section-title" data-i18n="heatmapTitle">Grad-CAM Heatmap Visualization</h2>
+            <p class="section-sub" data-i18n="heatmapSub">Gradient-weighted Class Activation Mapping</p>
+          </div>
+        </div>
+        <div class="row g-4 align-items-center">
+          <div class="col-md-4">
+            <div class="card-glass text-center">
+              <div class="card-inner-title" data-i18n="hmOriginal">Original CT</div>
+              <div class="heatmap-img-wrap"><img id="hmOriginal" src="" alt="Original CT" /></div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card-glass text-center">
+              <div class="card-inner-title" data-i18n="hmHeatmap">Activation Heatmap</div>
+              <div class="heatmap-img-wrap heatmap-canvas-wrap" style="position:relative;">
+                <img id="hmHeatmapImg" src="" alt="Heatmap" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;" />
+                <canvas id="hmCanvas" style="position:relative;width:100%;height:100%;"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card-glass">
+              <div class="card-inner-title" data-i18n="hmControls">Heatmap Controls</div>
+              <label class="slider-label" data-i18n="hmOpacity">Overlay Opacity</label>
+              <div class="slider-wrap">
+                <input type="range" class="hm-slider" id="hmOpacity" min="0" max="100" value="60" />
+                <span class="slider-val" id="hmOpacityVal">60%</span>
+              </div>
+              <div class="hm-legend">
+                <div class="hm-legend-bar"></div>
+                <div class="hm-legend-labels"><span data-i18n="hmLow">Low</span><span data-i18n="hmHigh">High</span></div>
+              </div>
+              <p class="hm-note" data-i18n="hmNote">Highlighted regions indicate areas most influential to the AI's prediction.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stats -->
+      <section id="stats-section" class="mb-5 d-none">
+        <div class="section-header">
+          <div class="section-icon"><i class="fa-solid fa-chart-bar"></i></div>
+          <div>
+            <h2 class="section-title" data-i18n="statsTitle">Statistical Analysis</h2>
+            <p class="section-sub" data-i18n="statsSub">Probability distribution across all fracture types</p>
+          </div>
+        </div>
+        <div class="row g-4">
+          <div class="col-lg-7">
+            <div class="card-glass">
+              <div class="card-inner-title" data-i18n="barTitle">Probability Bar Chart</div>
+              <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="card-glass">
+              <div class="card-inner-title" data-i18n="pieTitle">Probability Distribution</div>
+              <div class="chart-wrap chart-wrap-pie"><canvas id="pieChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Knowledge -->
+      <section id="knowledge-section" class="mb-5">
+        <div class="section-header">
+          <div class="section-icon"><i class="fa-solid fa-book-medical"></i></div>
+          <div>
+            <h2 class="section-title" data-i18n="knowledgeTitle">Fracture Knowledge Base</h2>
+            <p class="section-sub" data-i18n="knowledgeSub">Reference information for 10 fracture types</p>
+          </div>
+        </div>
+        <div class="knowledge-tabs" id="knowledgeTabs">
+          <button class="ktab active" data-ktab="definition" data-i18n="kDef">Definition</button>
+          <button class="ktab" data-ktab="ct" data-i18n="kCT">CT Features</button>
+          <button class="ktab" data-ktab="symptoms" data-i18n="kSymp">Symptoms</button>
+          <button class="ktab" data-ktab="treatment" data-i18n="kTreat">Treatment</button>
+          <button class="ktab" data-ktab="recovery" data-i18n="kRecov">Recovery</button>
+        </div>
+        <div class="card-glass knowledge-body" id="knowledgeBody"></div>
+      </section>
+
+      <!-- Treatment -->
+      <section id="treatment-section" class="mb-5">
+        <div class="section-header">
+          <div class="section-icon"><i class="fa-solid fa-kit-medical"></i></div>
+          <div>
+            <h2 class="section-title" data-i18n="treatTitle">Treatment Recommendations</h2>
+            <p class="section-sub" data-i18n="treatSub">General clinical guidance by treatment modality</p>
+          </div>
+        </div>
+        <div class="row g-4">
+          <div class="col-md-6 col-xl-3">
+            <div class="card-glass treat-card">
+              <div class="treat-icon conservative"><i class="fa-solid fa-bandage"></i></div>
+              <h5 class="treat-title" data-i18n="treatCons">Conservative Treatment</h5>
+              <ul class="treat-list" id="treatConsList"></ul>
+            </div>
+          </div>
+          <div class="col-md-6 col-xl-3">
+            <div class="card-glass treat-card">
+              <div class="treat-icon surgical"><i class="fa-solid fa-scalpel"></i></div>
+              <h5 class="treat-title" data-i18n="treatSurg">Surgical Treatment</h5>
+              <ul class="treat-list" id="treatSurgList"></ul>
+            </div>
+          </div>
+          <div class="col-md-6 col-xl-3">
+            <div class="card-glass treat-card">
+              <div class="treat-icon rehab"><i class="fa-solid fa-person-walking"></i></div>
+              <h5 class="treat-title" data-i18n="treatRehab">Rehabilitation</h5>
+              <ul class="treat-list" id="treatRehabList"></ul>
+            </div>
+          </div>
+          <div class="col-md-6 col-xl-3">
+            <div class="card-glass treat-card">
+              <div class="treat-icon caution"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <h5 class="treat-title" data-i18n="treatNote">Precautions</h5>
+              <ul class="treat-list" id="treatNoteList"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand"><i class="fa-solid fa-bone me-2"></i>LI JIAWEI · AI Bone Fracture CT Analysis System</div>
+        <div class="footer-disclaimer" data-i18n="disclaimer"><i class="fa-solid fa-circle-info me-1"></i>本系统仅供科研和辅助参考，不能替代专业医生诊断。This system is for research and reference only.</div>
+        <div class="footer-copy">© 2026 Li Jiawei · EfficientNetV2-M · PyTorch · Hugging Face Spaces</div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script>
+'use strict';
+
+const API_BASE = 'https://1tuo1-bone-fracture-ai.hf.space';
+
+const CLASSES = [
+  'Avulsion fracture','Comminuted fracture','Fracture Dislocation','Greenstick fracture',
+  'Hairline Fracture','Impacted fracture','Longitudinal fracture','Oblique fracture',
+  'Pathological fracture','Spiral Fracture',
+];
+
+const CLASS_NAMES = {
+  zh: {
+    'Avulsion fracture':'撕脱骨折','Comminuted fracture':'粉碎性骨折','Fracture Dislocation':'骨折脱位',
+    'Greenstick fracture':'青枝骨折','Hairline Fracture':'发际线骨折','Impacted fracture':'嵌入性骨折',
+    'Longitudinal fracture':'纵行骨折','Oblique fracture':'斜行骨折','Pathological fracture':'病理性骨折','Spiral Fracture':'螺旋骨折',
+  },
+  en: {
+    'Avulsion fracture':'Avulsion Fracture','Comminuted fracture':'Comminuted Fracture','Fracture Dislocation':'Fracture Dislocation',
+    'Greenstick fracture':'Greenstick Fracture','Hairline Fracture':'Hairline Fracture','Impacted fracture':'Impacted Fracture',
+    'Longitudinal fracture':'Longitudinal Fracture','Oblique fracture':'Oblique Fracture','Pathological fracture':'Pathological Fracture','Spiral Fracture':'Spiral Fracture',
+  },
+  ko: {
+    'Avulsion fracture':'견열 골절','Comminuted fracture':'분쇄 골절','Fracture Dislocation':'골절 탈구',
+    'Greenstick fracture':'생목 골절','Hairline Fracture':'피로 골절','Impacted fracture':'감입 골절',
+    'Longitudinal fracture':'종선 골절','Oblique fracture':'사선 골절','Pathological fracture':'병적 골절','Spiral Fracture':'나선 골절',
+  }
+};
+
+const I18N = {
+  zh: {
+    brand:'LI JIAWEI',brandSub:'AI骨折CT分析系统',heroBadge:'AI医学影像 · 深度学习',
+    heroTitle:'AI骨折CT<br/>分析系统',
+    heroDesc:'基于EfficientNetV2-M深度学习模型，训练于1,107张CT影像，覆盖10种骨折类型。上传CT扫描图像，即刻获得AI辅助分析结果。',
+    statTypes:'骨折类型',statImages:'训练图像',statModel:'骨干网络',
+    heroBtn:'<i class="fa-solid fa-upload me-2"></i>开始分析',
+    uploadTitle:'CT图像上传',uploadSub:'支持 JPG · PNG · BMP · TIFF 格式',
+    uploadDrag:'拖拽CT图像至此',uploadOr:'— 或者 —',
+    uploadClick:'<i class="fa-solid fa-folder-open me-2"></i>点击选择文件',
+    uploadHint:'JPG · PNG · BMP · TIFF · 最大50MB',previewEmpty:'图像预览将在此处显示',
+    analyzeBtn:'运行AI分析',resultTitle:'AI分析结果',resultSub:'EfficientNetV2-M深度学习诊断',
+    analyzing:'正在分析CT图像...',predClass:'预测骨折类型',confidence:'置信度',riskCalc:'计算中...',
+    top3:'Top 3 预测结果',aiNotes:'AI诊断说明',
+    heatmapTitle:'Grad-CAM热力图可视化',heatmapSub:'梯度加权类激活映射',
+    hmOriginal:'原始CT图',hmHeatmap:'激活热力图',hmControls:'热力图控制',hmOpacity:'叠加透明度',
+    hmLow:'低激活',hmHigh:'高激活',hmNote:'高亮区域代表对AI预测影响最大的区域。颜色越暖激活越强。',
+    statsTitle:'统计分析',statsSub:'所有骨折类型概率分布',barTitle:'概率柱状图',pieTitle:'概率饼图',
+    knowledgeTitle:'骨折知识库',knowledgeSub:'10种骨折类型参考信息',
+    kDef:'骨折定义',kCT:'CT影像特点',kSymp:'常见症状',kTreat:'治疗方式',kRecov:'康复建议',
+    treatTitle:'治疗建议',treatSub:'按治疗方式分类的临床指引',
+    treatCons:'保守治疗',treatSurg:'手术治疗',treatRehab:'康复训练',treatNote:'注意事项',
+    disclaimer:'<i class="fa-solid fa-circle-info me-1"></i>本系统仅供科研和辅助参考，不能替代专业医生诊断。',
+    backendErr:'⚠ 无法连接AI后端，请稍后重试',
+  },
+  en: {
+    brand:'LI JIAWEI',brandSub:'AI Bone Fracture CT Analysis System',heroBadge:'AI Medical Imaging · Deep Learning',
+    heroTitle:'AI Bone Fracture<br/>CT Analysis System',
+    heroDesc:'Powered by EfficientNetV2-M deep learning model, trained on 1,107 CT images across 10 fracture types.',
+    statTypes:'Fracture Types',statImages:'Training Images',statModel:'Backbone',
+    heroBtn:'<i class="fa-solid fa-upload me-2"></i>Start Analysis',
+    uploadTitle:'CT Image Upload',uploadSub:'Support JPG · PNG · BMP · TIFF formats',
+    uploadDrag:'Drag & drop CT image here',uploadOr:'— or —',
+    uploadClick:'<i class="fa-solid fa-folder-open me-2"></i>Browse Files',
+    uploadHint:'JPG · PNG · BMP · TIFF · Max 50MB',previewEmpty:'Image preview will appear here',
+    analyzeBtn:'Run AI Analysis',resultTitle:'AI Analysis Results',resultSub:'EfficientNetV2-M deep learning diagnosis',
+    analyzing:'Analyzing CT image...',predClass:'Predicted Fracture Type',confidence:'Confidence',riskCalc:'Calculating...',
+    top3:'Top 3 Predictions',aiNotes:'AI Diagnostic Notes',
+    heatmapTitle:'Grad-CAM Heatmap Visualization',heatmapSub:'Gradient-weighted Class Activation Mapping',
+    hmOriginal:'Original CT',hmHeatmap:'Activation Heatmap',hmControls:'Heatmap Controls',hmOpacity:'Overlay Opacity',
+    hmLow:'Low',hmHigh:'High',hmNote:"Highlighted regions indicate areas most influential to the AI's prediction.",
+    statsTitle:'Statistical Analysis',statsSub:'Probability distribution across all fracture types',barTitle:'Probability Bar Chart',pieTitle:'Probability Distribution',
+    knowledgeTitle:'Fracture Knowledge Base',knowledgeSub:'Reference information for 10 fracture types',
+    kDef:'Definition',kCT:'CT Features',kSymp:'Symptoms',kTreat:'Treatment',kRecov:'Recovery',
+    treatTitle:'Treatment Recommendations',treatSub:'General clinical guidance by treatment modality',
+    treatCons:'Conservative Treatment',treatSurg:'Surgical Treatment',treatRehab:'Rehabilitation',treatNote:'Precautions',
+    disclaimer:'<i class="fa-solid fa-circle-info me-1"></i>This system is for research and reference only and cannot replace professional medical diagnosis.',
+    backendErr:'⚠ Cannot connect to AI backend. Please try again later.',
+  },
+  ko: {
+    brand:'LI JIAWEI',brandSub:'AI 골절 CT 분석 시스템',heroBadge:'AI 의료 영상 · 딥러닝',
+    heroTitle:'AI 골절 CT<br/>분석 시스템',
+    heroDesc:'EfficientNetV2-M 딥러닝 모델 기반, 10가지 골절 유형의 CT 영상 1,107장으로 학습되었습니다.',
+    statTypes:'골절 유형',statImages:'학습 이미지',statModel:'백본',
+    heroBtn:'<i class="fa-solid fa-upload me-2"></i>분석 시작',
+    uploadTitle:'CT 이미지 업로드',uploadSub:'JPG · PNG · BMP · TIFF 형식 지원',
+    uploadDrag:'CT 이미지를 여기에 드래그 앤 드롭',uploadOr:'— 또는 —',
+    uploadClick:'<i class="fa-solid fa-folder-open me-2"></i>파일 탐색',
+    uploadHint:'JPG · PNG · BMP · TIFF · 최대 50MB',previewEmpty:'이미지 미리보기가 여기에 표시됩니다',
+    analyzeBtn:'AI 분석 실행',resultTitle:'AI 분석 결과',resultSub:'EfficientNetV2-M 딥러닝 진단',
+    analyzing:'CT 이미지 분석 중...',predClass:'예측 골절 유형',confidence:'신뢰도',riskCalc:'계산 중...',
+    top3:'Top 3 예측 결과',aiNotes:'AI 진단 설명',
+    heatmapTitle:'Grad-CAM 히트맵 시각화',heatmapSub:'그래디언트 가중 클래스 활성화 매핑',
+    hmOriginal:'원본 CT',hmHeatmap:'활성화 히트맵',hmControls:'히트맵 제어',hmOpacity:'오버레이 불투명도',
+    hmLow:'낮음',hmHigh:'높음',hmNote:'강조 영역은 AI 예측에 가장 영향을 미친 부분입니다.',
+    statsTitle:'통계 분석',statsSub:'모든 골절 유형의 확률 분포',barTitle:'확률 막대 그래프',pieTitle:'확률 분포',
+    knowledgeTitle:'골절 지식 베이스',knowledgeSub:'10가지 골절 유형 참고 정보',
+    kDef:'골절 정의',kCT:'CT 특징',kSymp:'주요 증상',kTreat:'치료 방법',kRecov:'회복 권장사항',
+    treatTitle:'치료 권장사항',treatSub:'치료 방식별 임상 지침',
+    treatCons:'보존적 치료',treatSurg:'수술적 치료',treatRehab:'재활 운동',treatNote:'주의사항',
+    disclaimer:'<i class="fa-solid fa-circle-info me-1"></i>이 시스템은 연구 및 보조 참고용으로만 사용되며 전문 의사의 진단을 대체할 수 없습니다.',
+    backendErr:'⚠ AI 백엔드에 연결할 수 없습니다. 나중에 다시 시도하세요.',
+  }
+};
+
+const KNOWLEDGE = {
+  definition: {
+    zh: [
+      {title:'撕脱骨折',text:'肌腱或韧带牵拉导致骨片撕离，常见于踝关节、膝关节及手指等部位。'},
+      {title:'粉碎性骨折',text:'骨骼碎裂成三块或以上碎片，通常由高能量创伤（如车祸、坠落）引起。'},
+      {title:'骨折脱位',text:'骨折同时伴有关节脱位，属于复杂损伤，需要综合处理。'},
+      {title:'青枝骨折',text:'骨骼仅一侧断裂，另一侧弯曲，多发于儿童，因儿童骨骼柔韧性较强。'},
+      {title:'发际线骨折',text:'细小裂缝，X线难以发现，CT/MRI可诊断。常见于跑步、舞蹈等运动损伤。'},
+      {title:'嵌入性骨折',text:'骨折碎片相互嵌入，压缩骨骼，常见于跌倒时桡骨远端骨折。'},
+      {title:'纵行骨折',text:'骨折线沿骨骼长轴延伸，较为少见，多见于直接暴力或扭转力。'},
+      {title:'斜行骨折',text:'骨折线斜行穿越骨骼，通常由扭转力或成角应力引起。'},
+      {title:'病理性骨折',text:'在骨骼已存在病变（如骨质疏松、肿瘤、感染）的情况下发生的骨折，轻微外力即可导致。'},
+      {title:'螺旋骨折',text:'骨折线呈螺旋形环绕骨骼，通常由旋转力或扭转暴力引起。'},
+    ],
+    en: [
+      {title:'Avulsion Fracture',text:'A bone fragment is pulled away by a tendon or ligament. Common at the ankle, knee, and fingers.'},
+      {title:'Comminuted Fracture',text:'The bone is shattered into three or more pieces, typically from high-energy trauma.'},
+      {title:'Fracture Dislocation',text:'A fracture with simultaneous joint dislocation — a complex injury requiring combined management.'},
+      {title:'Greenstick Fracture',text:'One side breaks while the other bends. Common in children due to greater bone flexibility.'},
+      {title:'Hairline Fracture',text:'A thin crack, often invisible on X-ray. Common in running and dance injuries.'},
+      {title:'Impacted Fracture',text:'Bone fragments compressed into each other. Often seen in distal radius fractures.'},
+      {title:'Longitudinal Fracture',text:"Fracture line along the bone's long axis. Relatively rare; caused by direct force or torsion."},
+      {title:'Oblique Fracture',text:'Fracture line at an angle, usually from twisting or angular stress.'},
+      {title:'Pathological Fracture',text:'Occurs through bone weakened by disease (osteoporosis, tumor, infection).'},
+      {title:'Spiral Fracture',text:'Fracture line spirals around the bone shaft, caused by rotational forces.'},
+    ],
+    ko: [
+      {title:'견열 골절',text:'힘줄이나 인대의 당김으로 뼈 조각이 분리. 발목, 무릎, 손가락에서 흔함.'},
+      {title:'분쇄 골절',text:'뼈가 3개 이상으로 부서짐. 고에너지 외상에 의해 발생.'},
+      {title:'골절 탈구',text:'골절과 관절 탈구 동반. 복합적 치료 필요.'},
+      {title:'생목 골절',text:'한쪽만 부러지고 반대쪽은 휨. 소아에서 흔함.'},
+      {title:'피로 골절',text:'미세 균열, X선 발견 어려움. 달리기·무용 손상에서 흔함.'},
+      {title:'감입 골절',text:'골편이 맞물려 압축. 낙상 시 요골 원위부에서 흔함.'},
+      {title:'종선 골절',text:'장축을 따른 골절선. 직접 외력이나 비틀림에 의해 발생.'},
+      {title:'사선 골절',text:'비스듬한 골절선. 비틀림·각도 응력에 의해 발생.'},
+      {title:'병적 골절',text:'약해진 뼈에서 경미한 외력으로 발생.'},
+      {title:'나선 골절',text:'나선형 골절선. 회전·비틀림 외력에 의해 발생.'},
+    ]
+  },
+  ct: {
+    zh: [
+      {title:'CT扫描优势',text:'多平面重建（MPR）和三维重建可精确显示骨折线走向、碎片位置及关节受累情况。'},
+      {title:'撕脱骨折CT特征',text:'可见小骨片与主骨分离，附近软组织肿胀，韧带/肌腱附着处改变。'},
+      {title:'粉碎骨折CT特征',text:'多发性骨折线，骨碎片散布，常伴周围软组织损伤及出血。'},
+      {title:'发际线骨折CT特征',text:'线样低密度影，周围骨硬化，薄层CT（1mm）可提高检出率。'},
+      {title:'病理骨折CT特征',text:'骨皮质不连续，骨小梁破坏，可见溶骨性或成骨性病变。'},
+      {title:'嵌入骨折CT特征',text:'骨折端相互嵌入，骨皮质重叠，骨髓腔闭合。'},
+      {title:'螺旋/斜行骨折CT特征',text:'骨折线长且倾斜，三维重建可清晰展示螺旋走行。'},
+      {title:'骨折脱位CT特征',text:'关节间隙异常，骨性关节面对位不良，可见骨折线及关节积液。'},
+    ],
+    en: [
+      {title:'CT Advantages',text:'MPR and 3D rendering precisely display fracture line orientation, fragment positions, and joint involvement.'},
+      {title:'Avulsion CT',text:'Small bone fragment separated, adjacent soft tissue swelling, ligament/tendon attachment changes.'},
+      {title:'Comminuted CT',text:'Multiple fracture lines, scattered fragments, often with soft tissue injury and bleeding.'},
+      {title:'Hairline CT',text:'Linear hypodense line with surrounding sclerosis. Thin-slice CT (1mm) improves detection.'},
+      {title:'Pathological CT',text:'Cortical discontinuity, trabecular destruction, lytic or sclerotic lesion.'},
+      {title:'Impacted CT',text:'Overlapping cortical ends, closed medullary canal, locally dense trabeculae.'},
+      {title:'Spiral/Oblique CT',text:'Long, angled fracture line. 3D reconstruction shows spiral course clearly.'},
+      {title:'Fracture Dislocation CT',text:'Abnormal joint space, malaligned articular surfaces, joint effusion.'},
+    ],
+    ko: [
+      {title:'CT 스캔 장점',text:'MPR과 3D 렌더링으로 골절선 방향, 골편 위치, 관절 침범 여부를 정확 파악.'},
+      {title:'견열 골절 CT',text:'분리된 소 골편, 연부 조직 부종, 인대/힘줄 부착부 변화.'},
+      {title:'분쇄 골절 CT',text:'다발성 골절선, 산재 골편, 연부 조직 손상 및 출혈 동반.'},
+      {title:'피로 골절 CT',text:'선형 저음영대와 경화증. 얇은 슬라이스 CT로 검출률 향상.'},
+      {title:'병적 골절 CT',text:'피질골 불연속, 해면골 파괴, 용골성/성골성 병변.'},
+      {title:'감입 골절 CT',text:'피질골 중복, 수질강 폐쇄, 국소 해면골 치밀화.'},
+      {title:'나선/사선 골절 CT',text:'길고 경사진 골절선. 3D 재구성으로 나선 경로 명확 표시.'},
+      {title:'골절 탈구 CT',text:'비정상 관절 간격, 관절면 정렬 불량, 관절 삼출.'},
+    ]
+  },
+  symptoms: {
+    zh: [
+      {title:'急性期症状（0–72小时）',text:'剧烈疼痛，压痛明显，局部肿胀和瘀斑，骨擦音，功能障碍或丧失，异常活动。'},
+      {title:'亚急性期症状（3–14天）',text:'疼痛逐渐缓解，肿胀达峰值后消退，瘀斑扩散，纤维化修复开始。'},
+      {title:'特殊骨折症状',text:'病理骨折：轻微外力即可发生；发际线骨折：活动时加重的隐痛；粉碎骨折：严重变形。'},
+      {title:'神经血管症状',text:'肢体麻木、苍白、发冷、脉搏消失，需警惕骨筋膜室综合征。'},
+      {title:'骨折脱位特殊表现',text:'关节明显变形，弹性固定，关节周围空虚感，被动活动抵抗。'},
+    ],
+    en: [
+      {title:'Acute Symptoms (0–72h)',text:'Severe pain, point tenderness, local swelling and bruising, crepitus, functional impairment.'},
+      {title:'Subacute Symptoms (3–14 days)',text:'Pain subsides, swelling peaks then resolves, bruising spreads, fibrotic repair begins.'},
+      {title:'Special Symptoms',text:'Pathological: minimal trauma; Hairline: dull ache worsening with activity; Comminuted: severe deformity.'},
+      {title:'Neurovascular Symptoms',text:'Numbness, pallor, coldness, absent pulse — watch for compartment syndrome.'},
+      {title:'Fracture Dislocation Signs',text:'Joint deformity, elastic fixation, periarticular emptiness, passive movement resistance.'},
+    ],
+    ko: [
+      {title:'급성기 증상 (0–72시간)',text:'극심한 통증, 압통, 부종 및 타박상, 골마찰음, 기능 장애.'},
+      {title:'아급성기 증상 (3–14일)',text:'통증 완화, 부종 최고조 후 감소, 타박상 확산.'},
+      {title:'특수 증상',text:'병적 골절: 경미한 외상; 피로 골절: 활동 시 악화; 분쇄 골절: 심한 변형.'},
+      {title:'신경혈관 증상',text:'마비, 창백, 차가움, 맥박 소실 — 구획 증후군 주의.'},
+      {title:'골절 탈구 특징',text:'관절 변형, 탄성 고정, 관절 주위 공허감, 수동 운동 저항.'},
+    ]
+  },
+  treatment: {
+    zh: [
+      {title:'保守治疗适应症',text:'稳定骨折、老年骨质疏松患者、手术风险高者。方法：石膏、夹板、牵引（3–8周）。'},
+      {title:'闭合复位内固定（CRIF）',text:'透视下手法复位后经皮穿针固定，适用于儿童骨折，创伤小恢复快。'},
+      {title:'切开复位内固定（ORIF）',text:'适用于复杂骨折、关节内骨折、粉碎骨折。钢板、螺钉、髓内钉重建解剖结构。'},
+      {title:'外固定支架',text:'适用于严重软组织损伤、开放骨折、感染骨折。保护软组织，便于护理。'},
+      {title:'关节置换',text:'老年股骨颈骨折、严重关节面损毁时考虑（髋、膝、肩）。'},
+      {title:'病理骨折治疗',text:'需同时治疗原发病，可能需要内固定+放疗或化疗。'},
+    ],
+    en: [
+      {title:'Conservative Indications',text:'Stable fractures, elderly with osteoporosis, high surgical risk. Cast, splint, traction (3–8 weeks).'},
+      {title:'CRIF',text:'Fluoroscopic reduction + percutaneous pinning. Suitable for pediatric fractures.'},
+      {title:'ORIF',text:'Complex, intra-articular, comminuted fractures. Plates, screws, IM nails.'},
+      {title:'External Fixation',text:'Severe soft tissue injury, open or infected fractures.'},
+      {title:'Joint Replacement',text:'Elderly femoral neck fractures, severe articular destruction.'},
+      {title:'Pathological Fracture',text:'Treat underlying disease. May require fixation + radiation/chemotherapy.'},
+    ],
+    ko: [
+      {title:'보존적 치료',text:'안정 골절, 노인, 수술 고위험군. 석고, 부목, 견인 (3–8주).'},
+      {title:'CRIF',text:'투시하 도수 정복 + 경피 핀 고정. 소아 골절에 적합.'},
+      {title:'ORIF',text:'복잡·관절 내·분쇄 골절. 금속판, 나사, 수질 내 못.'},
+      {title:'외부 고정',text:'심한 연부 조직 손상, 개방·감염 골절.'},
+      {title:'관절 치환술',text:'노인 대퇴경부 골절, 심한 관절면 파괴.'},
+      {title:'병적 골절',text:'원발 질환 동시 치료. 내고정 + 방사선/항암 병행 가능.'},
+    ]
+  },
+  recovery: {
+    zh: [
+      {title:'第一阶段（0–2周）',text:'保护固定，控制炎症。抬高患肢，冰敷，被动关节活动，等长肌肉收缩练习。'},
+      {title:'第二阶段（2–6周）',text:'骨痂形成期。逐步增加主动关节活动范围，水中运动，部分负重。'},
+      {title:'第三阶段（6–12周）',text:'骨折重塑期。肌力强化，逐步恢复全负重，本体感觉训练。'},
+      {title:'第四阶段（12周以上）',text:'功能恢复期。运动专项训练，恢复日常生活和工作。'},
+      {title:'营养支持',text:'钙（1000–1500毫克/天），维生素D（800–1000国际单位/天），蛋白质（1.2–1.5克/千克/天），戒烟限酒。'},
+    ],
+    en: [
+      {title:'Phase 1 (0–2 weeks)',text:'Protective fixation, inflammation control. Elevate, ice, passive ROM, isometric exercises.'},
+      {title:'Phase 2 (2–6 weeks)',text:'Callus formation. Increase active ROM, aquatic therapy, partial weight-bearing.'},
+      {title:'Phase 3 (6–12 weeks)',text:'Remodeling. Strengthening, progress to full weight-bearing, proprioception training.'},
+      {title:'Phase 4 (12+ weeks)',text:'Functional restoration. Sport-specific training, return to daily life.'},
+      {title:'Nutritional Support',text:'Calcium 1000–1500mg/day, Vitamin D 800–1000IU/day, Protein 1.2–1.5g/kg/day, avoid smoking.'},
+    ],
+    ko: [
+      {title:'1단계 (0–2주)',text:'보호 고정, 염증 조절. 거상, 냉찜질, 수동 ROM, 등척성 운동.'},
+      {title:'2단계 (2–6주)',text:'가골 형성. 능동 ROM 증가, 수중 치료, 부분 체중 부하.'},
+      {title:'3단계 (6–12주)',text:'골 개조. 근력 강화, 완전 체중 부하 진행, 고유감각 훈련.'},
+      {title:'4단계 (12주+)',text:'기능 회복. 스포츠 특이적 훈련, 일상 복귀.'},
+      {title:'영양 지원',text:'칼슘 1000–1500mg/일, 비타민D 800–1000IU/일, 단백질 1.2–1.5g/kg/일, 금연.'},
+    ]
+  }
+};
+
+const TREATMENT_DATA = {
+  zh: {
+    cons: ['石膏或夹板固定','制动休息（1–8周）','冰敷减轻水肿','非甾体抗炎药止痛','牵引治疗（适用时）','定期影像复查'],
+    surg: ['闭合复位经皮穿针','切开复位内固定（ORIF）','髓内钉固定','外固定支架','钢板螺钉固定','关节置换术（严重时）'],
+    rehab: ['等长肌肉收缩练习','被动关节活动度训练','水中康复治疗','渐进性负重训练','肌力与本体感觉训练','职业/运动康复'],
+    note: ['遵医嘱用药，切勿自行停药','定期复查X线/CT','发现麻木肿胀加重立即就医','戒烟（影响骨愈合）','营养支持（钙+维生素D）','避免过早负重'],
+  },
+  en: {
+    cons: ['Plaster cast or splint','Rest and immobilization (1–8 weeks)','Ice to reduce swelling','NSAIDs for pain relief','Traction therapy (if indicated)','Regular imaging follow-up'],
+    surg: ['Closed reduction percutaneous pinning','Open reduction internal fixation (ORIF)','Intramedullary nail fixation','External fixation frame','Plate and screw fixation','Joint replacement (severe cases)'],
+    rehab: ['Isometric muscle exercises','Passive range of motion training','Aquatic rehabilitation','Progressive weight-bearing','Strength & proprioception training','Vocational/sports rehab'],
+    note: ['Take medications as prescribed','Regular X-ray/CT follow-up','Seek care if numbness or swelling worsens','Avoid smoking (impairs bone healing)','Nutritional support (Calcium + Vit D)','Avoid premature weight bearing'],
+  },
+  ko: {
+    cons: ['석고 또는 부목 고정','제동 및 휴식 (1–8주)','냉찜질','NSAIDs 진통제','견인 치료 (해당 시)','정기 영상 추적'],
+    surg: ['경피 핀 고정','관혈적 정복 내고정 (ORIF)','수질 내 못 고정','외부 고정 장치','금속판 나사 고정','관절 치환술'],
+    rehab: ['등척성 근육 운동','수동 관절 운동','수중 재활','점진적 체중 부하','근력 및 고유감각 훈련','직업/스포츠 재활'],
+    note: ['처방대로 복용','정기 X선/CT','마비·부종 악화 시 내원','금연','영양 지원','이른 체중 부하 금지'],
+  }
+};
+
+const AI_NOTES = {
+  zh: {
+    'Avulsion fracture':'影像显示骨片分离特征，符合撕脱骨折模式。建议完善关节稳定性评估，注意韧带损伤可能。',
+    'Comminuted fracture':'骨折呈多碎片分布，提示高能量损伤。建议评估软组织损伤范围，制定详细手术方案。',
+    'Fracture Dislocation':'骨折伴关节脱位，属复杂损伤。需紧急复位并评估血管神经状态，预防并发症。',
+    'Greenstick fracture':'单侧皮质断裂、对侧完整，典型青枝骨折特征，多见于儿童，保守治疗预后良好。',
+    'Hairline Fracture':'细微裂缝，早期诊断尤为重要。建议限制活动，排除应力骨折因素，加强营养支持。',
+    'Impacted fracture':'骨折端嵌入，骨折相对稳定。制动治疗同时密切观察骨折端位移情况。',
+    'Longitudinal fracture':'纵行骨折线，需全长评估骨折延伸范围，关注力线稳定性，制定固定方案。',
+    'Oblique fracture':'斜行骨折不稳定性较高，存在短缩风险。建议手术干预以维持骨折端良好对位。',
+    'Pathological fracture':'存在病理性基础，骨折愈合可能延迟。需同时评估并治疗原发病，综合骨科与肿瘤科意见。',
+    'Spiral Fracture':'螺旋形态提示旋转暴力损伤，需评估软组织及神经血管损伤情况，儿童患者需排除非意外伤害。',
+  },
+  en: {
+    'Avulsion fracture':'Imaging shows bone fragment separation consistent with avulsion pattern. Assess joint stability and ligament integrity.',
+    'Comminuted fracture':'Multiple fragments indicate high-energy injury. Evaluate soft tissue damage and plan surgical approach.',
+    'Fracture Dislocation':'Fracture with joint dislocation — complex injury. Urgent reduction; assess neurovascular status.',
+    'Greenstick fracture':'Unilateral cortical break — classic greenstick. Common in children; conservative treatment has good prognosis.',
+    'Hairline Fracture':'Subtle crack — early diagnosis critical. Restrict activity, rule out stress fractures, ensure nutritional support.',
+    'Impacted fracture':'Compressed fracture ends provide relative stability. Immobilize and monitor for displacement.',
+    'Longitudinal fracture':'Full-length assessment needed. Focus on axial stability and fixation planning.',
+    'Oblique fracture':'High instability and shortening risk. Surgical intervention may be needed to maintain alignment.',
+    'Pathological fracture':'Underlying pathology — healing may be delayed. Concurrent evaluation and treatment of primary disease required.',
+    'Spiral Fracture':'Spiral morphology indicates rotational force. Assess neurovascular and soft tissue injury. Consider non-accidental injury in children.',
+  },
+  ko: {
+    'Avulsion fracture':'골편 분리 특징이 견열 골절 패턴과 일치. 관절 안정성 및 인대 손상 평가 필요.',
+    'Comminuted fracture':'다발 골편 — 고에너지 손상. 연부 조직 손상 평가 및 수술 계획 수립.',
+    'Fracture Dislocation':'골절 + 관절 탈구 — 복합 손상. 긴급 정복 및 신경혈관 평가.',
+    'Greenstick fracture':'편측 피질골 파열 — 전형적 생목 골절. 소아에서 흔함; 보존적 치료 예후 양호.',
+    'Hairline Fracture':'미세 균열 — 조기 진단 중요. 활동 제한, 영양 지원 필요.',
+    'Impacted fracture':'압축된 골절 단면으로 상대적 안정성. 고정 후 이동 여부 관찰.',
+    'Longitudinal fracture':'전장 평가 필요. 축 안정성과 고정 계획에 집중.',
+    'Oblique fracture':'불안정성과 단축 위험 높음. 수술 개입 고려.',
+    'Pathological fracture':'기저 병변 — 골 치유 지연 가능. 원발 질환 동시 치료 필요.',
+    'Spiral Fracture':'회전 외력 시사. 신경혈관·연부 조직 손상 평가. 소아 비우발적 손상 고려.',
+  }
+};
+
+const RISK = {
+  zh: {
+    'Avulsion fracture':{level:'low',label:'低风险'},'Comminuted fracture':{level:'high',label:'高风险'},
+    'Fracture Dislocation':{level:'high',label:'高风险'},'Greenstick fracture':{level:'low',label:'低风险'},
+    'Hairline Fracture':{level:'low',label:'低风险'},'Impacted fracture':{level:'med',label:'中风险'},
+    'Longitudinal fracture':{level:'med',label:'中风险'},'Oblique fracture':{level:'med',label:'中风险'},
+    'Pathological fracture':{level:'high',label:'高风险'},'Spiral Fracture':{level:'med',label:'中风险'},
+  },
+  en: {
+    'Avulsion fracture':{level:'low',label:'Low Risk'},'Comminuted fracture':{level:'high',label:'High Risk'},
+    'Fracture Dislocation':{level:'high',label:'High Risk'},'Greenstick fracture':{level:'low',label:'Low Risk'},
+    'Hairline Fracture':{level:'low',label:'Low Risk'},'Impacted fracture':{level:'med',label:'Medium Risk'},
+    'Longitudinal fracture':{level:'med',label:'Medium Risk'},'Oblique fracture':{level:'med',label:'Medium Risk'},
+    'Pathological fracture':{level:'high',label:'High Risk'},'Spiral Fracture':{level:'med',label:'Medium Risk'},
+  },
+  ko: {
+    'Avulsion fracture':{level:'low',label:'저위험'},'Comminuted fracture':{level:'high',label:'고위험'},
+    'Fracture Dislocation':{level:'high',label:'고위험'},'Greenstick fracture':{level:'low',label:'저위험'},
+    'Hairline Fracture':{level:'low',label:'저위험'},'Impacted fracture':{level:'med',label:'중위험'},
+    'Longitudinal fracture':{level:'med',label:'중위험'},'Oblique fracture':{level:'med',label:'중위험'},
+    'Pathological fracture':{level:'high',label:'고위험'},'Spiral Fracture':{level:'med',label:'중위험'},
+  }
+};
+
+/* State */
+let currentLang='zh', currentTheme='light';
+let uploadedFile=null, uploadedDataURL=null;
+let barChartInst=null, pieChartInst=null;
+let currentKTab='definition', lastResult=null, realGradcamURL=null;
+
+/* i18n */
+function applyLanguage(lang) {
+  currentLang = lang;
+  const t = I18N[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (t[key] !== undefined) el.innerHTML = t[key];
+  });
+  document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.lang===lang));
+  document.documentElement.lang = lang==='zh'?'zh-CN':lang;
+  renderKnowledgeTab(currentKTab);
+  renderTreatment();
+  if (lastResult) { renderCharts(lastResult.probs); renderResults(lastResult); }
+}
+
+/* Theme */
+function applyTheme(theme) {
+  currentTheme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeIcon').className = theme==='dark'?'fa-solid fa-sun':'fa-solid fa-moon';
+  if (lastResult) setTimeout(()=>renderCharts(lastResult.probs),50);
+}
+
+/* File upload */
+function handleFile(file) {
+  if (!file) return;
+  uploadedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => { uploadedDataURL = e.target.result; showPreview(file, uploadedDataURL); };
+  reader.readAsDataURL(file);
+}
+function showPreview(file, dataURL) {
+  document.getElementById('previewEmpty').classList.add('d-none');
+  document.getElementById('previewContent').classList.remove('d-none');
+  document.getElementById('previewImg').src = dataURL;
+  document.getElementById('previewMeta').textContent = `${file.name}  ·  ${(file.size/1024).toFixed(1)} KB`;
+}
+
+/* API call */
+async function runAnalysis() {
+  if (!uploadedFile) return;
+  const loading = document.getElementById('loadingOverlay');
+  loading.classList.remove('d-none');
+  try {
+    const form = new FormData();
+    form.append('file', uploadedFile);
+    const resp = await fetch(`${API_BASE}/predict`, { method:'POST', body:form });
+    if (!resp.ok) { const e=await resp.json().catch(()=>({})); throw new Error(e.error||`HTTP ${resp.status}`); }
+    const data = await resp.json();
+    const probs = CLASSES.map(c => data.probabilities[c]??0);
+    const sorted = probs.map((p,i)=>({cls:CLASSES[i],p})).sort((a,b)=>b.p-a.p);
+    lastResult = {probs,sorted};
+    realGradcamURL = data.gradcam || null;
+    loading.classList.add('d-none');
+    ['result-section','heatmap-section','stats-section'].forEach(id=>document.getElementById(id).classList.remove('d-none'));
+    renderResults(lastResult);
+    renderHeatmap(uploadedDataURL, realGradcamURL);
+    renderCharts(probs);
+    document.getElementById('result-section').scrollIntoView({behavior:'smooth',block:'start'});
+  } catch(e) {
+    loading.classList.add('d-none');
+    alert(`${I18N[currentLang].backendErr}\n\n${e.message}`);
+    console.error(e);
+  }
+}
+
+/* Render results */
+function renderResults({sorted,probs}) {
+  const top = sorted[0];
+  document.getElementById('resultType').textContent = CLASS_NAMES[currentLang][top.cls]||top.cls;
+  document.getElementById('resultConf').textContent = (top.p*100).toFixed(1)+'%';
+  document.getElementById('confBar').style.width = (top.p*100).toFixed(1)+'%';
+  const ri = RISK[currentLang][top.cls]||{level:'med',label:'—'};
+  document.getElementById('riskBadge').className = `risk-badge risk-${ri.level}`;
+  document.getElementById('riskLevel').textContent = ri.label;
+  const top3List = document.getElementById('top3List');
+  top3List.innerHTML = '';
+  sorted.slice(0,3).forEach(item=>{
+    const pct=(item.p*100).toFixed(1), name=CLASS_NAMES[currentLang][item.cls]||item.cls;
+    top3List.innerHTML+=`<div class="top3-item"><div class="top3-name">${name}</div><div class="top3-bar-track"><div class="top3-bar-fill" style="width:${pct}%"></div></div><div class="top3-pct">${pct}%</div></div>`;
+  });
+  document.getElementById('aiNotes').textContent = AI_NOTES[currentLang][top.cls]||'—';
+}
+
+/* Heatmap */
+function renderHeatmap(originalURL, gradcamURL) {
+  document.getElementById('hmOriginal').src = originalURL;
+  if (gradcamURL) {
+    document.getElementById('hmHeatmapImg').src = gradcamURL;
+    document.getElementById('hmHeatmapImg').style.cssText = 'position:relative;width:100%;height:100%;object-fit:contain;opacity:'+parseInt(document.getElementById('hmOpacity').value)/100;
+    document.getElementById('hmCanvas').style.display='none';
+  } else {
+    document.getElementById('hmCanvas').style.display='block';
+    document.getElementById('hmHeatmapImg').src = originalURL;
+    const canvas=document.getElementById('hmCanvas'), ctx=canvas.getContext('2d');
+    const img=new Image();
+    img.onload=()=>{ canvas.width=img.naturalWidth; canvas.height=img.naturalHeight; ctx.drawImage(img,0,0); drawHeatmapOverlay(ctx,canvas.width,canvas.height,parseInt(document.getElementById('hmOpacity').value)/100); };
+    img.src=originalURL;
+  }
+}
+function drawHeatmapOverlay(ctx,w,h,opacity) {
+  ctx.clearRect(0,0,w,h); ctx.drawImage(document.getElementById('hmOriginal'),0,0,w,h);
+  [{cx:w*.45,cy:h*.40,r:Math.min(w,h)*.30,i:.9},{cx:w*.55,cy:h*.55,r:Math.min(w,h)*.20,i:.7},{cx:w*.35,cy:h*.60,r:Math.min(w,h)*.15,i:.5}]
+  .forEach(b=>{
+    const g=ctx.createRadialGradient(b.cx,b.cy,0,b.cx,b.cy,b.r);
+    g.addColorStop(0,`rgba(255,0,0,${opacity*b.i})`); g.addColorStop(.3,`rgba(255,165,0,${opacity*b.i*.7})`);
+    g.addColorStop(.6,`rgba(255,255,0,${opacity*b.i*.4})`); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(b.cx,b.cy,b.r,0,Math.PI*2); ctx.fill();
+  });
+}
+
+/* Charts */
+const CHART_COLORS=['#0a84ff','#30d158','#ff453a','#ffd60a','#bf5af2','#ff9f0a','#5ac8fa','#ff375f','#34c759','#64d2ff'];
+function renderCharts(probs) {
+  const labels=CLASSES.map(c=>CLASS_NAMES[currentLang][c]||c);
+  const pctData=probs.map(p=>parseFloat((p*100).toFixed(2)));
+  const textColor=currentTheme==='dark'?'#f5f5f7':'#1d1d1f';
+  const gridColor=currentTheme==='dark'?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)';
+  if(barChartInst) barChartInst.destroy();
+  barChartInst=new Chart(document.getElementById('barChart').getContext('2d'),{
+    type:'bar', data:{labels,datasets:[{data:pctData,backgroundColor:CHART_COLORS,borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw.toFixed(2)}%`}}},
+      scales:{x:{ticks:{color:textColor,font:{size:10},maxRotation:45},grid:{color:gridColor}},y:{ticks:{color:textColor,callback:v=>v+'%'},grid:{color:gridColor},beginAtZero:true}}}
+  });
+  if(pieChartInst) pieChartInst.destroy();
+  const sorted5=pctData.map((p,i)=>({label:labels[i],value:p,color:CHART_COLORS[i]})).sort((a,b)=>b.value-a.value);
+  const top5=sorted5.slice(0,5), othersVal=sorted5.slice(5).reduce((s,x)=>s+x.value,0);
+  const othersLabel=currentLang==='zh'?'其他':currentLang==='ko'?'기타':'Others';
+  pieChartInst=new Chart(document.getElementById('pieChart').getContext('2d'),{
+    type:'doughnut',
+    data:{labels:[...top5.map(x=>x.label),othersLabel],datasets:[{data:[...top5.map(x=>x.value),parseFloat(othersVal.toFixed(2))],backgroundColor:[...top5.map(x=>x.color),'#aeaeb2'],borderWidth:2,borderColor:currentTheme==='dark'?'#1e1e26':'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'bottom',labels:{color:textColor,font:{size:10},padding:12}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw.toFixed(2)}%`}}}}
+  });
+}
+
+/* Knowledge */
+function renderKnowledgeTab(tab) {
+  currentKTab=tab;
+  const data=KNOWLEDGE[tab]?.[currentLang]||[];
+  document.getElementById('knowledgeBody').innerHTML=`<div class="knowledge-grid">${data.map(item=>`<div class="knowledge-item fade-in"><h6>${item.title}</h6><p>${item.text}</p></div>`).join('')}</div>`;
+  document.querySelectorAll('.ktab').forEach(btn=>btn.classList.toggle('active',btn.dataset.ktab===tab));
+}
+
+/* Treatment */
+function renderTreatment() {
+  const d=TREATMENT_DATA[currentLang]||TREATMENT_DATA.en;
+  [['cons','treatConsList'],['surg','treatSurgList'],['rehab','treatRehabList'],['note','treatNoteList']]
+  .forEach(([key,elId])=>{ document.getElementById(elId).innerHTML=d[key].map(item=>`<li>${item}</li>`).join(''); });
+}
+
+/* Events */
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('langGroup').addEventListener('click',e=>{
+    const btn=e.target.closest('.lang-btn'); if(btn) applyLanguage(btn.dataset.lang);
+  });
+  document.getElementById('themeToggle').addEventListener('click',()=>applyTheme(currentTheme==='light'?'dark':'light'));
+
+  const uploadZone=document.getElementById('uploadZone'), fileInput=document.getElementById('fileInput');
+  document.getElementById('uploadBtn').addEventListener('click',e=>{e.stopPropagation();fileInput.click();});
+  uploadZone.addEventListener('click',()=>fileInput.click());
+  fileInput.addEventListener('change',e=>{if(e.target.files[0]) handleFile(e.target.files[0]);});
+  uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag-over');});
+  uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop',e=>{
+    e.preventDefault(); uploadZone.classList.remove('drag-over');
+    if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  document.getElementById('analyzeBtn').addEventListener('click',runAnalysis);
+
+  document.getElementById('hmOpacity').addEventListener('input',e=>{
+    const val=e.target.value;
+    document.getElementById('hmOpacityVal').textContent=val+'%';
+    if(realGradcamURL) { document.getElementById('hmHeatmapImg').style.opacity=val/100; }
+    else if(uploadedDataURL) { const canvas=document.getElementById('hmCanvas'); drawHeatmapOverlay(canvas.getContext('2d'),canvas.width,canvas.height,val/100); }
+  });
+
+  document.getElementById('knowledgeTabs').addEventListener('click',e=>{
+    const btn=e.target.closest('.ktab'); if(btn) renderKnowledgeTab(btn.dataset.ktab);
+  });
+
+  document.querySelectorAll('a[href^="#"]').forEach(a=>{
+    a.addEventListener('click',e=>{
+      const t=document.querySelector(a.getAttribute('href'));
+      if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});}
+    });
+  });
+
+  const observer=new IntersectionObserver(entries=>entries.forEach(en=>{if(en.isIntersecting) en.target.classList.add('fade-in');}),{threshold:0.1});
+  document.querySelectorAll('section').forEach(sec=>observer.observe(sec));
+
+  applyLanguage('zh');
+  renderKnowledgeTab('definition');
+  renderTreatment();
+});
+  </script>
+</body>
+</html>
